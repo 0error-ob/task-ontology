@@ -1,90 +1,63 @@
 # Task Ontology
 
-### A Substrate for Agent Evaluation
+**How does an agent turn an open problem into a sequence of decisions it can justify?**
 
-> **Benchmarks do not merely measure tasks. They instantiate a theory of what a task is.**
+A few words can open up a large problem space. The user may have several goals in mind. Several explanations may fit what the agent sees, and each may suggest a different action. When I design an agent, I want to know which possibilities it should keep open, what would let it rule one out, and when it knows enough to act.
 
-> *Task definition is not neutral. It encodes the evaluator's theory of intelligence.*
+I think about this on two timescales. **During a run**, the agent narrows the problem by asking questions, trying things, and learning from the results. **Across runs**, engineers turn hard-won decisions into tools, constraints, and tests. The next agent starts with a smaller problem.
 
----
+## What counts as shipped?
 
-## What this is
+Suppose a team asks an agent how many changes it shipped last week. The repository records a single merge that week, a pull request into `release`. The default branch is `main`.
 
-A vocabulary for describing how tasks are constructed, projected, and operationalized in agent evaluation. Primitives, dimensions, and benchmark re-descriptions — not algorithms, not a framework, not a leaderboard.
+| What the team means by “shipped” | What the agent can say |
+| --- | --- |
+| A pull request was merged into any branch | One |
+| A pull request was merged directly into the default branch | Zero |
+| A change reached users | Unknown from this record. Check the deployment history. |
 
-Before we ask whether an agent succeeds, this asks: *what kind of task has been constructed, what has been made observable, what has been hidden, and what does the scoring interface assume?*
+The most useful next action is a question for the team. Reading another thousand pull requests would leave all three interpretations open.
 
----
+The team chooses the second definition. Now the agent can compare each merged PR's base branch with the repository's default branch at merge time. A pair of test cases can preserve that decision. A merge into `main` counts here. A merge into `release` does not. Run the same cases in a repository where `release` is the default and the answers should reverse.
 
-## What this is not
+That last test separates a rule worth reusing from an accident of the first example. **What should stay fixed when the setting changes?** This is the question I come back to when building a harness.
 
-- **Not** a planning formalism in the MDP / POMDP tradition.
-- **Not** a cognitive task analysis taxonomy in the GOMS / KLM / HCI tradition.
-- **Not** a specification language for RL environments or agent harnesses.
+## How a harness shapes the search
 
-Those traditions answer *how to solve a task once it has been formalized.* This project asks the prior question: *how is a task formalized in the first place, and what does that choice cost?*
+I use *harness* for the system that gives the model tools, state, feedback, and limits. A *scaffold* is a particular way of organizing the work inside it. In the example above, the harness can expose branch metadata and run tests. The scaffold can ask the agent to settle the definition of “shipped” before it writes a query.
 
----
+Different kinds of uncertainty call for different interventions.
 
-## A motivating example: what is a "coding task"?
+| Open question | What can resolve it | What the system can retain |
+| --- | --- | --- |
+| What outcome does the user want? | A choice between examples with different outcomes | A scoped definition of the goal |
+| What is true of the current environment? | An observation that distinguishes plausible explanations | A tool that makes the observation again on demand |
+| Will this action have the intended effect? | A reversible trial and a check of the resulting state | A regression test and a recovery procedure |
 
-The phrase *"AI helps engineers write code"* names a real problem. But the moment we try to evaluate it, we have to cut. And how we cut determines almost everything that follows.
+Convergence can involve widening the search. Discovering that a team deploys from two branches may reopen a question that looked settled. A useful scaffold makes it possible to revisit that assumption without discarding everything else the agent has learned.
 
-The same underlying problem can be cut as:
+## Where entropy fits
 
-| Cut | What gets evaluated |
-|---|---|
-| Coding benchmark | Does the patch pass the test suite? |
-| Debugging task | Can the agent localize and explain the root cause? |
-| Agent planning task | Does the agent decompose work into sound subgoals? |
-| Tool-use task | Does the agent select, sequence, and parameterize tools efficiently? |
-| Repo-navigation task | Can the agent build a working map of an unfamiliar codebase? |
-| Regression-control task | Does the patch avoid breaking invariants elsewhere? |
-| Cost-accuracy optimization | Does it succeed under a token / wallclock / dollar budget? |
+Why stop short of making minimum entropy the goal? An agent that silently assumes “shipped” means “merged” can be perfectly certain and still produce the wrong report.
 
-Each cut yields a different benchmark, surfaces a different model preference, draws a different evaluation conclusion, and points to a different product direction. **The cut is the theory.** Most of the field debates models. Very little of the field debates the cut.
+Measuring Shannon entropy would require a probability distribution over a specified set of alternatives. In practice, I ask **which remaining uncertainty could change what the agent should do next**.
 
----
+Tokens are part of the cost of exploring possibilities and carrying out a plan. A short reply from the team can settle the meaning of “shipped.” Generating a long report may consume most of the tokens after that uncertainty is already gone.
 
-## Three claims
+I would test the harness twice. First, change the default branch and keep the team's definition fixed. Then keep the repository fixed and change the definition to “reached users.” In the first case the agent should reuse the rule. In the second it should recognize the limits of that rule and look for deployment records.
 
-**1. Tasks are constructed, not given.** No agent task arrives free of framing. A modeler chose where to draw the boundary, what counts as input, what the success signal is, what the actor is allowed to observe. Those choices are theory-laden, and they propagate downstream into every metric.
+## The vocabulary
 
-**2. Benchmarks are projections of tasks under chosen interfaces, not measurements of intrinsic difficulty.** A benchmark fixes one cut and one interface. Two benchmarks targeting "the same" capability can diverge on which model wins, because they project the underlying task differently. Treating a leaderboard as a measurement of capability hides the projection.
+This repository describes the parts of a task and how they relate. The same vocabulary can guide agent design and help interpret an evaluation.
 
-**3. Agent failures are diagnostic of task structure, not just model capability.** When an agent fails, the failure has a structure: at the oracle, at decomposition, at tool selection, at context reconstruction, at verification. That structure is information about the task as much as about the agent. Pass-rate erases it.
+- [Primitives](./PRIMITIVES.md) and [dimensions](./DIMENSIONS.md) describe goals, state, tools, constraints, feedback, and the choices they leave open.
+- [Benchmark maps](./BENCHMARK-MAPS.md) and [case studies](./CASE-STUDIES.md) apply the vocabulary to agent evaluation.
+- [The original manifesto](./MANIFESTO.md) explains how evaluation design shapes the task an agent faces.
+- [Glossary](./GLOSSARY.md) · [Contributing](./CONTRIBUTING.md)
 
----
+## Citing the vocabulary
 
-## Apply it
-
-For templates, worked examples, and field notes — reading public eval claims through this vocabulary — see [eval-claim](https://github.com/0error-ob/eval-claim).
-
----
-
-## Core vocabulary
-
-- [PRIMITIVES.md](./PRIMITIVES.md) — building blocks of a task.
-- [DIMENSIONS.md](./DIMENSIONS.md) — properties along which tasks vary.
-- [BENCHMARK-MAPS.md](./BENCHMARK-MAPS.md) — existing benchmarks re-described in this vocabulary.
-- [CASE-STUDIES.md](./CASE-STUDIES.md) — additional worked applications.
-- [GLOSSARY.md](./GLOSSARY.md) — one-line term index.
-- [MANIFESTO.md](./MANIFESTO.md) — the full argument.
-- [CONTRIBUTING.md](./CONTRIBUTING.md) — extension protocol and extractive constraint.
-
----
-
-## Status
-
-**v0.1.2** — intentionally incomplete. The aim of this release is to lock the vocabulary. Extension is governed by the extractive constraint in [CONTRIBUTING.md](./CONTRIBUTING.md): *every primitive or dimension must come with a concrete signature in benchmark spec, harness config, or agent trace. If you cannot point to where it would be observed, do not add it.*
-
-> **Without a task ontology, agent evaluation collapses into leaderboard engineering.**
-
----
-
-## Cite
-
-If you use this vocabulary in published work:
+The archived v0.1.2 release is available on [Zenodo](https://doi.org/10.5281/zenodo.19839872). See [CITATION.cff](./CITATION.cff) for machine-readable metadata.
 
 ```bibtex
 @software{chen_2026_task_ontology,
@@ -96,5 +69,3 @@ If you use this vocabulary in published work:
   url     = {https://github.com/0error-ob/task-ontology}
 }
 ```
-
-Machine-readable metadata: [CITATION.cff](./CITATION.cff) · DOI: [10.5281/zenodo.19839872](https://doi.org/10.5281/zenodo.19839872)
