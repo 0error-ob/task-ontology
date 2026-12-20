@@ -1,58 +1,46 @@
 # Task Ontology
 
-**How does an agent turn an open problem into a sequence of decisions it can justify?**
+**How does a language model’s capacity to generate possibilities become an agent’s ability to pursue a goal?**
 
-A few words can open up a large problem space. The user may have several goals in mind. Several explanations may fit what the agent sees, and each may suggest a different action. When I design an agent, I want to know which possibilities it should keep open, what would let it rule one out, and when it knows enough to act.
+A language model can produce many plausible continuations of the same prompt. A goal gives those possibilities a direction. It makes some futures desirable, rules others out, and leaves many differences between them irrelevant.
 
-I think about this on two timescales. **During a run**, the agent narrows the problem by asking questions, trying things, and learning from the results. **Across runs**, engineers turn hard-won decisions into tools, constraints, and tests. The next agent starts with a smaller problem.
+I think of a task as a relation between **the world as it is, the futures we would accept, and the means available to reach them**. An agent may have an incomplete view of all three. Part of solving a task is discovering what problem it is actually solving.
 
-## What counts as shipped?
+## What has to converge?
 
-Suppose a team asks an agent how many changes it shipped last week. The repository records a single merge that week, a pull request into `release`. The default branch is `main`.
+Imagine an agent that still considers a hundred explanations plausible. All of them call for the same reversible next step. Now imagine another agent weighing just two explanations. Each calls for an irreversible action that would be disastrous under the other.
 
-| What the team means by “shipped” | What the agent can say |
-| --- | --- |
-| A pull request was merged into any branch | One |
-| A pull request was merged directly into the default branch | Zero |
-| A change reached users | Unknown from this record. Check the deployment history. |
+The first agent can act. The second has a reason to investigate. **A decision can converge long before an explanation does.**
 
-The most useful next action is a question for the team. Reading another thousand pull requests would leave all three interpretations open.
+This is why I care about the structure of the remaining uncertainty. Which possibilities would lead us to act differently? An observation can help distinguish them. An action can change what the agent can reach. A single experiment can do both.
 
-The team chooses the second definition. Now the agent can compare each merged PR's base branch with the repository's default branch at merge time. A pair of test cases can preserve that decision. A merge into `main` counts here. A merge into `release` does not. Run the same cases in a repository where `release` is the default and the answers should reverse.
+Sometimes the first sign of progress is that the space gets larger. The agent discovers a missing constraint, a new way to act, or a goal it had misunderstood. A system that forces early agreement can close off the path it needs.
 
-That last test separates a rule worth reusing from an accident of the first example. **What should stay fixed when the setting changes?** This is the question I come back to when building a harness.
+## How structure accumulates
 
-## How a harness shapes the search
+I see the same process at two timescales.
 
-I use *harness* for the system that gives the model tools, state, feedback, and limits. A *scaffold* is a particular way of organizing the work inside it. In the example above, the harness can expose branch metadata and run tests. The scaffold can ask the agent to settle the definition of “shipped” before it writes a query.
+**Within a task**, the agent builds a working account of the world. It proposes alternatives, acts, observes consequences, and revises its account. Memory lets a discovery made early in the process constrain decisions much later. Feedback gives the agent a way to reopen a decision when its assumptions fail.
 
-Different kinds of uncertainty call for different interventions.
+**Across tasks**, engineers decide which parts of that reasoning can be reused. A sequence of actions that repeatedly works becomes a tool. A condition that must hold across many solutions becomes a check. A distinction that matters only in some settings becomes a question the system must learn when to ask.
 
-| Open question | What can resolve it | What the system can retain |
-| --- | --- | --- |
-| What outcome does the user want? | A choice between examples with different outcomes | A scoped definition of the goal |
-| What is true of the current environment? | An observation that distinguishes plausible explanations | A tool that makes the observation again on demand |
-| Will this action have the intended effect? | A reversible trial and a check of the resulting state | A regression test and a recovery procedure |
+This is how I think about building AI systems. A *harness* gives the model ways to observe, act, remember, and receive feedback. A *scaffold* organizes how those capabilities are used in a particular problem space. Each design choice moves some judgment into the surrounding system and leaves other judgments to the model at run time.
 
-Convergence can involve widening the search. Discovering that a team deploys from two branches may reopen a question that looked settled. A useful scaffold makes it possible to revisit that assumption without discarding everything else the agent has learned.
+As models improve, that boundary moves. A procedure that once needed to be spelled out may become something the model can discover for itself. **Which decisions should the system settle in advance, and which should stay open until it encounters the world?**
 
-## Where entropy fits
+## Entropy and the cost of thought
 
-Why stop short of making minimum entropy the goal? An agent that silently assumes “shipped” means “merged” can be perfectly certain and still produce the wrong report.
+Entropy is a useful lens once we say what we are uncertain about. A distribution over the next token, a distribution over possible states of the world, and a distribution over the user's possible intentions describe different things. A model can be highly confident about its next word while pursuing the wrong goal.
 
-Measuring Shannon entropy would require a probability distribution over a specified set of alternatives. In practice, I ask **which remaining uncertainty could change what the agent should do next**.
+I think of tokens as part of the budget an agent spends to explore, decide, and execute. A few tokens can express a question whose answer eliminates most of the search. A long generation can carry out a decision already made. Token counts alone tell us little about how much uncertainty was resolved.
 
-Tokens are part of the cost of exploring possibilities and carrying out a plan. A short reply from the team can settle the meaning of “shipped.” Generating a long report may consume most of the tokens after that uncertainty is already gone.
+For a given budget, I want to understand how much of the search an agent can avoid, which alternatives it must preserve, and how it recognizes that it has reached an acceptable outcome.
 
-I would test the harness twice. First, change the default branch and keep the team's definition fixed. Then keep the repository fixed and change the definition to “reached users.” In the first case the agent should reuse the rule. In the second it should recognize the limits of that rule and look for deployment records.
+## Reading the ontology
 
-## The vocabulary
-
-This repository describes the parts of a task and how they relate. The same vocabulary can guide agent design and help interpret an evaluation.
-
-- [Primitives](./PRIMITIVES.md) and [dimensions](./DIMENSIONS.md) describe goals, state, tools, constraints, feedback, and the choices they leave open.
-- [Benchmark maps](./BENCHMARK-MAPS.md) and [case studies](./CASE-STUDIES.md) apply the vocabulary to agent evaluation.
-- [The original manifesto](./MANIFESTO.md) explains how evaluation design shapes the task an agent faces.
+- [Primitives](./PRIMITIVES.md) describe the actor, goals, states, actions, constraints, and feedback that give a task its structure.
+- [Dimensions](./DIMENSIONS.md) describe how tasks differ in observability, reversibility, ambiguity, and the cost of verification.
+- [Benchmark maps](./BENCHMARK-MAPS.md), [case studies](./CASE-STUDIES.md), and [the original manifesto](./MANIFESTO.md) explore one application of this vocabulary, the design and interpretation of agent evaluations.
 - [Glossary](./GLOSSARY.md) · [Contributing](./CONTRIBUTING.md)
 
 ## Citing the vocabulary
